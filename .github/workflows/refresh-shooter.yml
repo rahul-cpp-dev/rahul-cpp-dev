@@ -1,0 +1,43 @@
+name: Refresh Space Shooter
+
+on:
+  schedule:
+    - cron: '17 2 * * *'  # 07:47 India time
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/refresh-shooter.yml'
+      - 'tools/refresh.mjs'
+      - 'tools/game.mjs'
+      - 'tools/controls.js'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-shooter
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.repository == 'rahul-cpp-dev/rahul-cpp-dev' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Count public commits and refresh the game
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/refresh.mjs
+      - name: Publish changed game files
+        run: |
+          git add -- assets/space-shooter.svg arcade/Space_Shooter.zip
+          if git diff --cached --quiet; then
+            echo "The calendar is already up to date."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh Space Shooter from public commit activity'
+          git push origin HEAD:main
